@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The 8 AM alarm sound is only looked up by name at runtime; keep it from
+     being stripped by resource shrinking in release builds. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/streaky_alarm" />
