@@ -39,7 +39,6 @@ const kGitHubUrl = 'https://github.com/VXNKAT/Streaky';
 const kIssuesUrl = 'https://github.com/VXNKAT/Streaky/issues';
 const kCoffeeUrl = 'https://github.com/VXNKAT';
 const kSiteUrl = 'https://github.com/VXNKAT/Streaky';
-const kOriginalUrl = 'https://github.com/InlitX/streak';
 
 class SettingsActions {
   const SettingsActions._();

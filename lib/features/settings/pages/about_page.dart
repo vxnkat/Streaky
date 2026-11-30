@@ -20,7 +20,6 @@ import 'package:streak/core/minimal/minimal_type.dart';
 const _kGitHubUrl = 'https://github.com/VXNKAT/Streaky';
 const _kProfileUrl = 'https://github.com/VXNKAT';
 const _kCoffeeUrl = 'https://github.com/VXNKAT';
-const _kOriginalUrl = 'https://github.com/InlitX/streak';
 const _base = Duration(milliseconds: 340);
 
 class AboutPage extends StatefulWidget {
@@ -237,23 +236,6 @@ class _AboutPageState extends State<AboutPage> {
           const SizedBox(height: 14),
           Entrance(
             index: 7,
-            delay: _base,
-            child: GestureDetector(
-              onTap: () => _open(_kOriginalUrl),
-              child: Text(
-                'Based on Streak by InlitX',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: scheme.primary,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Entrance(
-            index: 8,
             delay: _base,
             child: GestureDetector(
               onTap: () => _open('$_kGitHubUrl/blob/main/LICENSE'),
