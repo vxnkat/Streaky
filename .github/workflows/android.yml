@@ -4,6 +4,12 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version number for the APK build (for example, 1.0.2)'
+        required: true
+        default: '1.0.1'
+        type: string
 
 permissions:
   contents: write
@@ -25,6 +31,22 @@ jobs:
           flutter-version: '3.41.9'
           cache: true
 
+      - name: Resolve build version
+        id: version
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+        run: |
+          if [[ -n "$VERSION_INPUT" ]]; then
+            VERSION="${VERSION_INPUT#v}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          if [[ ! "$VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
+            echo "Invalid version '$VERSION'. Use a value such as 1.0.2."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
       - name: Get packages
         run: flutter pub get
 
@@ -33,19 +55,23 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build release APKs
-        run: flutter build apk --release --split-per-abi
+        env:
+          BUILD_VERSION: ${{ steps.version.outputs.version }}
+        run: flutter build apk --release --split-per-abi --build-name "$BUILD_VERSION" --build-number "$GITHUB_RUN_NUMBER"
 
       - name: Name the APKs
+        env:
+          BUILD_VERSION: ${{ steps.version.outputs.version }}
         run: |
           cd build/app/outputs/flutter-apk
-          mv app-arm64-v8a-release.apk   Streaky-arm64-v8a.apk
-          mv app-armeabi-v7a-release.apk Streaky-armeabi-v7a.apk
-          mv app-x86_64-release.apk      Streaky-x86_64.apk
+          mv app-arm64-v8a-release.apk   "Streaky-v${BUILD_VERSION}-arm64-v8a.apk"
+          mv app-armeabi-v7a-release.apk "Streaky-v${BUILD_VERSION}-armeabi-v7a.apk"
+          mv app-x86_64-release.apk      "Streaky-v${BUILD_VERSION}-x86_64.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: streaky-apks
-          path: build/app/outputs/flutter-apk/Streaky-*.apk
+          name: streaky-apks-v${{ steps.version.outputs.version }}
+          path: build/app/outputs/flutter-apk/Streaky-v${{ steps.version.outputs.version }}-*.apk
 
       - name: Attach to the GitHub release
         if: startsWith(github.ref, 'refs/tags/v')
