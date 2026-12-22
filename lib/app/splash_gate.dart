@@ -1,15 +1,20 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:streak/app/theme/app_palette.dart';
 import 'package:streak/core/widgets/streaky_logo.dart';
+import 'package:streak/core/widgets/streaky_signature.dart';
 import 'package:streak/services/notification_service.dart';
 import 'package:streak/services/ui_sounds.dart';
 
-/// Streaky's opening animation. It plays once per launch on top of the normal
-/// start screen, then fades away to reveal it, so the app opens exactly where
-/// it always did (onboarding the first time, the home screen afterwards).
+const _ink = Color(0xFF04070D);
+
+/// Opening animation: the word "Streaky" is signed in cursive, then the screen
+/// fades into the normal start screen. Tap to skip. It plays once per launch.
+///
+/// Kept deliberately light so the app opens smoothly: no blur filters, the
+/// logo is cached as a layer, and only the signature is repainted per frame.
 class SplashGate extends StatefulWidget {
   const SplashGate({super.key, required this.child});
 
@@ -25,22 +30,34 @@ class _SplashGateState extends State<SplashGate>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 3400),
+    duration: const Duration(milliseconds: 2600),
   );
 
   bool _done = SplashGate._played;
+  bool _finished = false;
 
   @override
   void initState() {
     super.initState();
     if (_done) return;
     SplashGate._played = true;
-    UiSounds.play(UiSound.boot, volume: 0.8);
+    // Let the first frame draw before touching the audio engine.
+    Future<void>.delayed(
+      const Duration(milliseconds: 250),
+      () => UiSounds.play(UiSound.boot, volume: 0.7),
+    );
     _controller.forward().whenComplete(_finish);
   }
 
+  void _skip() {
+    if (_controller.value < 0.9) {
+      _controller.animateTo(1, duration: const Duration(milliseconds: 220));
+    }
+  }
+
   void _finish() {
-    if (!mounted) return;
+    if (!mounted || _finished) return;
+    _finished = true;
     setState(() => _done = true);
     // The 8 AM alarm needs notification permission; ask once the intro is over.
     unawaited(NotificationService().ensureDailyAlarm(askPermission: true));
@@ -61,7 +78,16 @@ class _SplashGateState extends State<SplashGate>
             Positioned.fill(
               child: AnimatedBuilder(
                 animation: _controller,
-                builder: (context, _) => _SplashFrame(t: _controller.value),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _skip,
+                  child: _SplashFrame(animation: _controller),
+                ),
+                builder: (context, child) {
+                  final fade = Interval(0.92, 1.0, curve: Curves.easeIn)
+                      .transform(_controller.value);
+                  return Opacity(opacity: 1 - fade, child: child);
+                },
               ),
             ),
         ],
@@ -69,188 +95,187 @@ class _SplashGateState extends State<SplashGate>
 }
 
 class _SplashFrame extends StatelessWidget {
-  const _SplashFrame({required this.t});
+  const _SplashFrame({required this.animation});
 
-  final double t;
-
-  double _seg(double a, double b, [Curve curve = Curves.easeOutCubic]) =>
-      Interval(a, b, curve: curve).transform(t);
+  final Animation<double> animation;
 
   @override
   Widget build(BuildContext context) {
-    final ring = _seg(0.04, 0.42, Curves.easeInOutCubic);
-    final flame = _seg(0.14, 0.52, Curves.easeOutBack);
-    final glow = _seg(0.20, 0.60);
-    final title = _seg(0.50, 0.72);
-    final sub = _seg(0.62, 0.84);
-    final fade = _seg(0.90, 1.0, Curves.easeIn);
-    final pulse = 0.5 + 0.5 * math.sin(t * math.pi * 6);
-
     final screen = MediaQuery.sizeOf(context);
-    final logo = math.min(screen.width, screen.height) * 0.34;
-    final stage = logo * 1.55;
+    final signWidth = math.min(screen.width * 0.86, 520.0);
+    final signHeight = signWidth * 0.43;
+    final logo = math.min(screen.width * 0.2, 96.0);
 
-    return Opacity(
-      opacity: 1 - fade,
-      child: Material(
-        color: AppPalette.ink,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            DecoratedBox(
+    return Material(
+      color: _ink,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Static background: painted once, never repainted.
+          const RepaintBoundary(
+            child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
-                  center: const Alignment(0, -0.15),
-                  radius: 0.85,
-                  colors: [
-                    Color.lerp(AppPalette.ink, const Color(0xFF2E1259), glow)!,
-                    AppPalette.ink,
-                  ],
+                  center: Alignment(-0.7, -0.8),
+                  radius: 1.25,
+                  colors: [Color(0xFF12234A), _ink],
                 ),
               ),
             ),
-            CustomPaint(painter: _EmberPainter(t)),
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox.square(
-                    dimension: stage,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        CustomPaint(
-                          size: Size.square(stage),
-                          painter: _RingPainter(progress: ring, pulse: pulse),
+          ),
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Logo: cached layer, only its opacity/scale change.
+                RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: animation,
+                    child: StreakyLogo(size: logo),
+                    builder: (context, child) {
+                      final t = Interval(0.0, 0.3, curve: Curves.easeOutBack)
+                          .transform(animation.value);
+                      return Opacity(
+                        opacity: t.clamp(0.0, 1.0).toDouble(),
+                        child: Transform.scale(
+                          scale: 0.6 + 0.4 * t,
+                          child: child,
                         ),
-                        Transform.scale(
-                          scale: 0.55 + 0.45 * flame,
-                          child: Opacity(
-                            opacity: flame.clamp(0.0, 1.0).toDouble(),
-                            child: StreakyLogo(size: logo),
-                          ),
-                        ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
-                  const SizedBox(height: 28),
-                  Opacity(
-                    opacity: title,
-                    child: Transform.translate(
-                      offset: Offset(0, 14 * (1 - title)),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: signWidth,
+                  height: signHeight,
+                  child: RepaintBoundary(
+                    child: _Signature(animation: animation),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                AnimatedBuilder(
+                  animation: animation,
+                  builder: (context, _) {
+                    final t = Interval(0.74, 0.9, curve: Curves.easeOut)
+                        .transform(animation.value);
+                    return Opacity(
+                      opacity: t,
                       child: const Text(
-                        'STREAKY',
+                        'LEVEL UP YOUR HABITS',
                         style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 36,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 9,
-                          shadows: [
-                            Shadow(color: Color(0xFFB44CFF), blurRadius: 22),
-                          ],
+                          color: Color(0xFF8FB0FF),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 4,
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Opacity(
-                    opacity: sub,
-                    child: const Text(
-                      'LEVEL UP YOUR HABITS',
-                      style: TextStyle(
-                        color: Color(0xFFC77DFF),
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 4,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                    );
+                  },
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _RingPainter extends CustomPainter {
-  _RingPainter({required this.progress, required this.pulse});
+class _Signature extends StatefulWidget {
+  const _Signature({required this.animation});
 
-  final double progress;
-  final double pulse;
+  final Animation<double> animation;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = size.width / 2 - 6;
-    final rect = Rect.fromCircle(center: center, radius: radius);
+  State<_Signature> createState() => _SignatureState();
+}
 
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = const Color(0xFFC77DFF).withValues(alpha: 0.12),
-    );
+class _SignatureState extends State<_Signature> {
+  List<ui.PathMetric>? _metrics;
+  Size? _size;
+  double _total = 0;
 
-    final sweep = 2 * math.pi * progress;
-    canvas.drawArc(
-      rect,
-      -math.pi / 2,
-      sweep,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 8
-        ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFFB44CFF).withValues(alpha: 0.35 + 0.2 * pulse)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
-    );
-    canvas.drawArc(
-      rect,
-      -math.pi / 2,
-      sweep,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFFD9A3FF),
-    );
+  void _prepare(Size size) {
+    if (_size == size) return;
+    _size = size;
+    final list = StreakySignature.build(size).computeMetrics().toList();
+    _metrics = list;
+    _total = list.fold<double>(0, (sum, m) => sum + m.length);
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) =>
-      old.progress != progress || old.pulse != pulse;
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) {
+          _prepare(box.biggest);
+          return CustomPaint(
+            size: box.biggest,
+            painter: _SignaturePainter(
+              animation: widget.animation,
+              metrics: _metrics!,
+              total: _total,
+            ),
+          );
+        },
+      );
 }
 
-class _EmberPainter extends CustomPainter {
-  _EmberPainter(this.t);
+class _SignaturePainter extends CustomPainter {
+  _SignaturePainter({
+    required this.animation,
+    required this.metrics,
+    required this.total,
+  }) : super(repaint: animation);
 
-  final double t;
-
-  static const _count = 22;
+  final Animation<double> animation;
+  final List<ui.PathMetric> metrics;
+  final double total;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint();
-    for (var i = 0; i < _count; i++) {
-      final seed = (i * 0.6180339887) % 1.0;
-      final start = 0.1 + 0.5 * ((i * 0.37) % 1.0);
-      final life = (t - start) / 0.5;
-      if (life <= 0 || life >= 1) continue;
-      final x = size.width * (0.15 + 0.7 * seed) +
-          math.sin((life + seed) * 6) * 14;
-      final y = size.height * (0.78 - 0.55 * life);
-      final alpha = (math.sin(life * math.pi) * 0.7).clamp(0.0, 1.0).toDouble();
-      paint.color = const Color(0xFFC77DFF).withValues(alpha: alpha);
-      canvas.drawCircle(Offset(x, y), 1.2 + 2.2 * ((i * 0.53) % 1.0), paint);
+    final t = Interval(0.12, 0.8, curve: Curves.easeInOutCubic)
+        .transform(animation.value);
+    var remaining = total * t;
+    if (remaining <= 0) return;
+
+    final shader = const LinearGradient(
+      colors: [Color(0xFF8FB0FF), Color(0xFFFFFFFF), Color(0xFFC77DFF)],
+    ).createShader(Offset.zero & size);
+
+    final glow = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = size.width * 0.026
+      ..color = const Color(0xFF4F7CFF).withValues(alpha: 0.22);
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = size.width * 0.0085
+      ..shader = shader;
+
+    Offset? tip;
+    for (final metric in metrics) {
+      if (remaining <= 0) break;
+      final len = math.min(remaining, metric.length);
+      final part = metric.extractPath(0, len);
+      canvas.drawPath(part, glow);
+      canvas.drawPath(part, line);
+      tip = metric.getTangentForOffset(len)?.position;
+      remaining -= metric.length;
+    }
+
+    if (tip != null && t < 1) {
+      canvas.drawCircle(
+        tip,
+        size.width * 0.011,
+        Paint()..color = const Color(0xFFFFFFFF),
+      );
     }
   }
 
   @override
-  bool shouldRepaint(_EmberPainter old) => old.t != t;
+  bool shouldRepaint(_SignaturePainter old) =>
+      old.metrics != metrics || old.total != total;
 }

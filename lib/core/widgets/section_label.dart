@@ -22,7 +22,7 @@ class SectionLabel extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              express || minimal ? text : text.toUpperCase(),
+              text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: minimal
@@ -38,9 +38,9 @@ class SectionLabel extends StatelessWidget {
                       color: context.colors.primary,
                     )
                   : TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.1,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.2,
                       color: context.tokens.muted,
                     ),
             ),

@@ -250,7 +250,9 @@ class AppTheme {
           : (minimal ? const Color(0xFFE4E4E8) : const Color(0xFFD9D9E0)),
     );
     final scheme = colors == null ? base : _paint(base, colors);
-    final glowCards = isDark && theme?.id == ColorTheme.soloLeveling.id;
+    final glowCards = isDark &&
+        (theme?.id == ColorTheme.soloLeveling.id ||
+            theme?.id == ColorTheme.midnight.id);
 
     final cardColor = colors?.card ??
         (isDark

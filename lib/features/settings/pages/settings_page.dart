@@ -1056,64 +1056,96 @@ class _ProfileHeader extends StatelessWidget {
     final filePath = photoPath.split('?').first;
     final hasPhoto = filePath.isNotEmpty && File(filePath).existsSync();
 
-    return Column(
-      children: [
-        Semantics(
-          button: true,
-          label: context.l10n.change_photo,
-          child: GestureDetector(
-            onTap: () => SettingsActions.pickProfilePhoto(context),
-            child: Container(
-              width: 88,
-              height: 88,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: scheme.surfaceContainerHighest,
-                image: DecorationImage(
-                  image: hasPhoto
-                      ? FileImage(File(filePath)) as ImageProvider
-                      : const AssetImage('assets/profile_default.jpg'),
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ),
-          ),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            scheme.surfaceContainer,
+            Color.lerp(scheme.surfaceContainer, scheme.surface, 0.45)!,
+          ],
         ),
-        const SizedBox(height: 12),
-        Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            color: scheme.onSurface,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Semantics(
-          button: true,
-          child: Material(
-            color: scheme.primary.withValues(alpha: 0.12),
-            shape: const StadiumBorder(),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: () => SettingsActions.editProfile(context),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                child: Text(
-                  context.l10n.edit_profile,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.primary,
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          Semantics(
+            button: true,
+            label: context.l10n.change_photo,
+            child: GestureDetector(
+              onTap: () => SettingsActions.pickProfilePhoto(context),
+              child: Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: scheme.surfaceContainerHighest,
+                  image: DecorationImage(
+                    image: hasPhoto
+                        ? FileImage(File(filePath)) as ImageProvider
+                        : const AssetImage('assets/profile_default.jpg'),
+                    fit: BoxFit.cover,
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      ],
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Habit tracker \u00b7 offline',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: context.tokens.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Semantics(
+            button: true,
+            child: Material(
+              color: scheme.primary.withValues(alpha: 0.12),
+              shape: const StadiumBorder(),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: () => SettingsActions.editProfile(context),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  child: Text(
+                    context.l10n.edit_profile,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.primary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

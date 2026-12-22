@@ -63,7 +63,7 @@ class SettingsController extends ChangeNotifier {
     _profilePhoto = LocalStore.setting('profilePhoto', '');
     _appIcon = LocalStore.setting('appIcon', 0);
     _accentColor = LocalStore.setting('accentColor', AppPalette.brand.toARGB32());
-    _colorTheme = LocalStore.setting('colorTheme', ColorTheme.soloLeveling.id);
+    _colorTheme = LocalStore.setting('colorTheme', ColorTheme.midnight.id);
     _customTheme = ColorTheme.custom(LocalStore.settingMap('customTheme'));
     _heatmapMode = LocalStore.setting('heatmapMode', 0);
     _todayCategory = LocalStore.setting('todayCategory', '');

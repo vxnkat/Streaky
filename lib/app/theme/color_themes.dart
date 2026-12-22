@@ -118,9 +118,43 @@ class ColorTheme {
     );
   }
 
-  static const all = [soloLeveling, catppuccin, tokyoNight, nord, gruvbox, rosePine];
+  static const all = [midnight, soloLeveling, catppuccin, tokyoNight, nord, gruvbox, rosePine];
 
-  /// Streaky's signature look: deep violet-black cards with neon purple glow.
+  /// Streaky Midnight: near-black navy, glassy cards and an electric blue accent.
+  static const midnight = ColorTheme(
+    id: 'streaky_midnight',
+    name: 'Streaky Midnight',
+    light: ThemeColors(
+      background: Color(0xFFEFF3FC),
+      card: Color(0xFFFFFFFF),
+      high: Color(0xFFE4EBFA),
+      highest: Color(0xFFD6E0F5),
+      outline: Color(0xFFC5D2EC),
+      text: Color(0xFF0B1220),
+      muted: Color(0xFF5A6A8C),
+      accent: Color(0xFF2F63F0),
+      success: Color(0xFF1F9D6B),
+      warning: Color(0xFFD98A0B),
+      danger: Color(0xFFD7305B),
+      info: Color(0xFF2F63F0),
+    ),
+    dark: ThemeColors(
+      background: Color(0xFF04070D),
+      card: Color(0xFF0B1220),
+      high: Color(0xFF111B33),
+      highest: Color(0xFF18264A),
+      outline: Color(0xFF223055),
+      text: Color(0xFFF2F6FF),
+      muted: Color(0xFF8B97B5),
+      accent: Color(0xFF4F7CFF),
+      success: Color(0xFF4ADE80),
+      warning: Color(0xFFFBBF24),
+      danger: Color(0xFFFB7185),
+      info: Color(0xFF7AA2FF),
+    ),
+  );
+
+  /// Streaky System (purple): deep violet-black cards with neon purple glow.
   static const soloLeveling = ColorTheme(
     id: 'solo_leveling',
     name: 'Streaky System',

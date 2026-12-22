@@ -43,7 +43,22 @@ class HunterStats {
                       ? 'D'
                       : 'E';
 
-  static HunterStats of(Iterable<Habit> habits) {
+  static String? _sig;
+  static HunterStats? _cached;
+
+  /// Cheap to call on every rebuild: the result is reused until the number of
+  /// habits, completions or today's done count changes.
+  static HunterStats of(Iterable<Habit> habits, {int salt = 0}) {
+    var count = 0;
+    var total = 0;
+    for (final habit in habits) {
+      count++;
+      total += habit.completions.length;
+    }
+    final sig = '$count:$total:$salt';
+    final hit = _cached;
+    if (hit != null && sig == _sig) return hit;
+
     var xp = 0;
     var best = 0;
     for (final habit in habits) {
@@ -54,13 +69,16 @@ class HunterStats {
       if (!habit.isArchived) best = math.max(best, habit.currentStreak);
     }
     final level = 1 + math.sqrt(xp / _scale).floor();
-    return HunterStats(
+    final result = HunterStats(
       xp: xp,
       level: level,
       floorXp: _scale * (level - 1) * (level - 1),
       nextXp: _scale * level * level,
       bestStreak: best,
     );
+    _sig = sig;
+    _cached = result;
+    return result;
   }
 }
 
@@ -81,20 +99,26 @@ class HunterCard extends StatelessWidget {
     final scheme = context.colors;
     final muted = context.tokens.muted;
     final settings = context.watch<SettingsController>();
-    final stats = HunterStats.of(habits);
+    final stats = HunterStats.of(habits, salt: done);
     final name = settings.profileName.trim().isEmpty
         ? 'Hunter'
         : settings.profileName.trim();
     final ratio = total == 0 ? 0.0 : (done / total).clamp(0.0, 1.0).toDouble();
 
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [scheme.surfaceContainerHigh, scheme.surfaceContainer],
+          colors: [
+            Color.alphaBlend(
+              scheme.primary.withValues(alpha: 0.26),
+              scheme.surfaceContainerHigh,
+            ),
+            scheme.surfaceContainer,
+          ],
         ),
         border: Border.all(color: scheme.primary.withValues(alpha: 0.28)),
         boxShadow: [
@@ -117,7 +141,7 @@ class HunterCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'SYSTEM',
+                      'TODAY',
                       style: TextStyle(
                         color: scheme.primary,
                         fontSize: 11,
@@ -207,6 +231,41 @@ class HunterCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Hi, $name',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: muted,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Level up right now.',
+                style: TextStyle(
+                  color: scheme.primary,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  height: 1.1,
+                ),
+              ),
+            ],
+          ),
+        ),
+        card,
+      ],
     );
   }
 }

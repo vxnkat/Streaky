@@ -40,7 +40,6 @@ class UiSounds {
         );
       }
       await player.setVolume(volume);
-      await player.stop();
       await player.play(AssetSource(_asset(sound)));
     } catch (_) {}
   }

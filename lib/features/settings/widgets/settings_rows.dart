@@ -21,16 +21,10 @@ class IconBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = tint ?? context.colors.onSurface;
-    return Container(
+    return SizedBox(
       width: 30,
       height: 30,
-      decoration: BoxDecoration(
-        color: tint == null
-            ? context.colors.surfaceContainerHighest
-            : tint!.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Icon(icon, color: color, size: 16),
+      child: Center(child: Icon(icon, color: color, size: 22)),
     );
   }
 }
